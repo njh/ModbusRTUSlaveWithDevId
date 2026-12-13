@@ -26,8 +26,8 @@
   // On the majority of Arduino boards, the HardwareSerial port on pins 0 and 1 is Serial1.
   #define MODBUS_SERIAL Serial1
 #endif
+
 // You can change the baud, config, and unit id values if you like.
-// Just make sure they match the settings you use in ModbusRTUMasterExample.
 #define MODBUS_BAUD 38400
 #define MODBUS_CONFIG SERIAL_8N1
 #define MODBUS_UNIT_ID 1
