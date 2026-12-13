@@ -2,301 +2,131 @@
 
 An Arduino library for a Modbus RTU slave (server) that adds support for **Read Device Identification** (function code 43 / MEI type 14).
 
-This is an Arduino library that implements the slave/server logic of the Modbus RTU protocol. It enables an Arduino, or arduino compatible, board to respond to Modbus RTU requests from a Modbus master/client.  
-This library is able to service the following function codes:  
-- 1 (Read Coils)
-- 2 (Read Discrete Inputs)
-- 3 (Read Holding Registers)
-- 4 (Read Input Registers)
-- 5 (Write Single Coil)
-- 6 (Write Single Holding Register)
-- 15 (Write Multiple Coils)
-- 16 (Write Multiple Holding Registers).
+It is based on [ModbusRTUSlave](https://github.com/CMB27/ModbusRTUSlave) by C. M. Bulliner. It works the same way and supports the same function codes: 1, 2, 3, 4, 5, 6, 15 and 16. The constructor and the `configure…()`, `setResponseDelay()`, `begin()` and `poll()` methods are the same too. This library adds function code 43 and the methods that set the identification text.
 
-This library will work with any `Stream` object, like `Serial`. A driver enable pin can be set up, enabling a half-duplex RS-485 transceiver to be used. Only `SERIAL_8N1`, `SERIAL_8E1`, `SERIAL_8O1`, `SERIAL_8N2`, `SERIAL_8E2`, and `SERIAL_8O2` configurations are supported; attempting to use any other configuration will cause the library to default to timings for `SERIAL_8N1`.
-
-This library updates `coil`, `descrete input`, `holding register`, and `input register` arrays based on Modbus requests. It does not give indication of what has changed, but it does give indication if a valid Modbus request has been received.
+To learn how to use the library apart from device identification, see the [ModbusRTUSlave README](https://github.com/CMB27/ModbusRTUSlave#readme). It covers how to connect an RS-485 transceiver, which serial configurations are supported, and the other methods.
 
 
+## Read Device Identification
 
-## Version Note
-### 1.x.x to 2.x.x
-Version 2.x.x of this library is not backward compatible with version 1.x.x. Any sketches that were written to use a 1.x.x version of this library will not work with later versions, at least not without modification.
+Read Device Identification lets a Modbus master ask a device what it is: who made it, its product code and its version. A device can also give a URL, a product name, a model name and an application name. Modbus tools and SCADA systems can use this to identify the devices on a bus.
 
-### 2.x.x to 3.x.x
-The main change going from version 2.x.x to 3.x.x is that `begin()` for the Serial object used needs to be run before running `begin()` for the library itself, e.g.:
+Each piece of text is called an *object*. This library supports the Basic and Regular objects:
+
+| Object ID | Name                | Category | Set with                          |
+| :-------: | :------------------ | :------- | :-------------------------------- |
+| `0x00`    | VendorName          | Basic    | `configureDeviceIdentification()` |
+| `0x01`    | ProductCode         | Basic    | `configureDeviceIdentification()` |
+| `0x02`    | MajorMinorRevision  | Basic    | `configureDeviceIdentification()` |
+| `0x03`    | VendorUrl           | Regular  | `setVendorUrl()`                  |
+| `0x04`    | ProductName         | Regular  | `setProductName()`                |
+| `0x05`    | ModelName           | Regular  | `setModelName()`                  |
+| `0x06`    | UserApplicationName | Regular  | `setApplicationName()`            |
+
 ```C++
-Serial1.begin(38400);
-modbus.begin(38400);
+#include <ModbusRTUSlaveWithDevId.h>
+
+ModbusRTUSlaveWithDevId modbus(Serial);
+
+void setup() {
+  modbus.configureDeviceIdentification(F("Example Vendor"), F("EX-1"), F("1.0.0"));
+  modbus.setProductName(F("Example Product"));
+
+  Serial.begin(9600);
+  modbus.begin(1, 9600);
+}
+
+void loop() {
+  modbus.poll();
+}
 ```
-This library is also now dependent on [ModbusADU](https://github.com/CMB27/ModbusADU) and [ModbusRTUComm](https://github.com/CMB27/ModbusRTUComm), and as of version 3.1.0, it is also dependent on [ModbusSlaveLogic](https://github.com/CMB27/ModbusSlaveLogic).
 
+Things to know:
+- The text is kept in flash memory, so each string must be wrapped in `F("...")`. A plain string won't compile. The library only stores a pointer to each object.
+- Until `configureDeviceIdentification()` is called, function code 43 is answered with exception 01 (Illegal Function), the same as in ModbusRTUSlave.
+- Regular objects that haven't been set are left out of the response. A request for one of them on its own is answered with exception 02 (Illegal Data Address).
+- Each object can be up to 244 characters long. Longer text is cut off at 244 characters.
+- If the objects don't all fit in one response, the library splits them across several responses using the "More Follows" field, and the master asks for the rest.
+- Extended objects (`0x80`–`0xFF`) are not supported. A request for the Extended category gets the Regular objects.
+- The conformity level is `0x82` (Regular) if any Regular object is set, and `0x81` (Basic) if not.
 
-
-## Compatibility
-This library has been tested with the following boards and cores:
-
-| Board Name                  | Core                                                                 | Works    |
-| :-------------------------- | :------------------------------------------------------------------- | :------: |
-| Arduino Due                 | **Arduino SAM Boards (32-bits ARM Cortex-M3)** by Arduino `1.6.12`   | Yes      |
-| Arduino Giga                | **Arduino Mbed OS GIGA Boards** by Arduino `4.2.1`                   | Yes      |
-| Arduino Leonardo            | **Arduino AVR Boards** by Arduino `1.8.6`                            | Yes      |
-| Arduino Make Your UNO       | **Arduino AVR Boards** by Arduino `1.8.6`                            | Yes [^1] |
-| Arduino Mega 2560           | **Arduino AVR Boards** by Arduino `1.8.6`                            | Yes      |
-| Arduino Nano                | **Arduino AVR Boards** by Arduino `1.8.6`                            | Yes      |
-| Arduino Nano 33 BLE         | **Arduino Mbed OS Nano Boards** by Arduino `4.2.1`                   | Yes      |
-| Arduino Nano 33 IoT         | **Arduino SAMD Boards (32-bits ARM Cortex-M0+)** by Arduino `1.8.14` | Yes      |
-| Arduino Nano ESP32          | **Arduino ESP32 Boards** by Arduino `2.0.13`                         | Yes      |
-| Arduino Nano ESP32          | **esp32** by Espressif Systems `3.0.7`                               | Yes      |
-| Arduino Nano Every          | **Arduino megaAVR Boards** by Arduino `1.8.8`                        | Yes      |
-| Arduino Nano Matter         | **Silicon Labs** by Silicon Labs `2.2.0`                             | Yes      |
-| Arduino Nano RP2040 Connect | **Arduino Mbed OS Nano Boards** by Arduino `4.2.1`                   | No [^2]  |
-| Arduino Nano RP2040 Connect | **Raspberry Pi Pico/RP2040** by Earle F. Philhower, III `4.4.0`      | Yes      |
-| Arduino UNO R3 SMD          | **Arduino AVR Boards** by Arduino `1.8.6`                            | Yes      |
-| Arduino UNO R4 Minima       | **Arduino UNO R4 Boards** by Arduino `1.3.2`                         | Yes      |
-| Arduino UNO R4 WiFi         | **Arduino UNO R4 Boards** by Arduino `1.3.2`                         | Yes      |
-| ST NUCLEO-F103RB            | **STM32 MCU based boards** by STMicroelectronics `2.9.0`             | Yes      |
-| ST NUCLEO-F411RE            | **STM32 MCU based boards** by STMicroelectronics `2.9.0`             | Yes      |
-
-[^1]: **Arduino Make Your UNO**  
-The example program does not work with this board when connected to a computer via USB.
-However, it does work when it is powered through the barrel jack.
-
-[^2]: **Arduino Nano RP2040 Connect**  
-This board has trouble receiving Modbus messages when using the `Arduino Mbed OS Nano Boards` core by Arduino.  
-It seems that there is some issue with how the timing of `Serial.read()` works with this core.
-
-
-
-## Example
-- [ModbusRTUSlaveExample](https://github.com/CMB27/ModbusRTUSlave/blob/main/examples/ModbusRTUSlaveExample/ModbusRTUSlaveExample.ino)
-- [NotModbusRTUSlaveExample](https://github.com/CMB27/ModbusRTUSlave/blob/main/examples/NotModbusRTUSlaveExample/NotModbusRTUSlaveExample.ino)
+The full details are in section 6.21 of the Modbus Application Protocol Specification, available from [modbus.org](https://modbus.org/specs.php).
 
 
 ## Methods
 
+These are in addition to the [ModbusRTUSlave methods](https://github.com/CMB27/ModbusRTUSlave#methods). To use the ModbusRTUSlave examples, change `ModbusRTUSlave` to `ModbusRTUSlaveWithDevId`.
+
+### configureDeviceIdentification()
+
+Sets the three Basic objects and turns on Read Device Identification. The Modbus specification requires these three objects.
+
+#### Syntax
+`modbus.configureDeviceIdentification(vendorName, productCode, version)`
+
+#### Parameters
+- `modbus`: a `ModbusRTUSlaveWithDevId` object.
+- `vendorName`: the name of the maker (VendorName).
+- `productCode`: the product code (ProductCode).
+- `version`: the version of the product or its firmware, for example `F("1.2.0")` (MajorMinorRevision).
+
+Allowed data types: strings wrapped in `F()`.
+
+### setVendorUrl(), setProductName(), setModelName() and setApplicationName()
+
+Set the optional Regular objects.
+
+#### Syntax
+- `modbus.setVendorUrl(url)`
+- `modbus.setProductName(productName)`
+- `modbus.setModelName(modelName)`
+- `modbus.setApplicationName(applicationName)`
+
+#### Parameters
+- `modbus`: a `ModbusRTUSlaveWithDevId` object.
+- `url`, `productName`, `modelName`, `applicationName`: the text for that object. Allowed data types: strings wrapped in `F()`.
 
 
-<details><summary id="modbusrtuslave-1"><strong>ModbusRTUSlave()</strong></summary>
-  <blockquote>
+## Examples
 
-### Description
-Creates a ModbusRTUSlave object and sets the serial port to use for data transmission.
-Optionally sets a driver enable pin. This pin will go `HIGH` when the library is transmitting. This is primarily intended for use with an RS-485 transceiver, but it can also be a handy diagnostic when connected to an LED.
+- [ModbusFakeTemperature](examples/ModbusFakeTemperature/ModbusFakeTemperature.ino): a pretend temperature sensor on the USB serial port. It needs no extra hardware, so it's the quickest way to try the library with the Python scripts (see below). Input register 0 holds the temperature in tenths of a degree.
+- [ModbusRTUSlaveWithDevIdExample](examples/ModbusRTUSlaveWithDevIdExample): ModbusRTUSlave's example with device identification added. It uses an RS-485 transceiver, buttons, potentiometers and LEDs. Its [README](examples/ModbusRTUSlaveWithDevIdExample/README.md) shows the circuit.
 
-### Syntax
-- `ModbusRTUSlave(serial)`
-- `ModbusRTUSlave(serial, dePin)`
-- `ModbusRTUSlave(serial, dePin, rePin)`
 
-### Parameters
-- `serial`: the `Stream` object to use for Modbus communication. Usually something like `Serial1`.
-- `dePin`: the driver enable pin. This pin is set HIGH when transmitting. If this parameter is set to `-1`, this feature will be disabled. The default value is `-1`. Allowed data types: `int`.
-- `rePin`: the read enable pin. This pin is always set `LOW`. If this parameter is set to `-1`, this feature will be disabled. The default value is `-1`. Allowed data types: `int`.
+## Testing from a computer
 
-### Example
-``` C++
-# include <ModbusRTUSlave.h>
+The [`scripts`](scripts) folder has two Python scripts for talking to a sketch from a computer:
+- [`modbus_scan.py`](scripts/modbus_scan.py) scans a Modbus RTU bus, and prints the device identification of every unit that answers. This should work for any modbus device that support device identification.
+- [`modbus_read_temperature.py`](scripts/modbus_read_temperature.py) reads the vendor name, product code, version and temperature from the ModbusFakeTemperature example.
 
-const int dePin = A6;
-const int rePin = A5;
+They need Python 3 and [pymodbus](https://github.com/pymodbus-dev/pymodbus) 3.10 or later:
 
-ModbusRTUSlave modbus(Serial, dePin, rePin);
+```bash
+pip install "pymodbus[serial]>=3.10"
 ```
 
-  </blockquote>
-</details>
-
-
-
-<details><summary id="configurecoils"><strong>configureCoils()</strong></summary>
-  <blockquote>
-
-### Description
-Tells the library where coil data is stored and the number of coils.
-If this function is not run, the library will assume there are no coils.
-
-### Syntax
-`modbus.configureCoils(coils, numCoils)`
-
-### Parameters
-- `modbus`: a `ModbusRTUSlave` object.
-- `coils`: an array of coil values. Allowed data types: array of `bool`.
-- `numCoils`: the number of coils. This value must not be larger than the size of the array. Allowed data types: `uint16_t`.
-
-  </blockquote>
-</details>
-
-
-
-<details><summary id="configurediscreteinputs"><strong>configureDiscreteInputs()</strong></summary>
-  <blockquote>
-
-### Description
-Tells the library where to read discrete input data and the number of discrete inputs.
-If this function is not run, the library will assume there are no discrete inputs.
-
-### Syntax
-`modbus.configureDiscreteInputs(discreteInputs, numDiscreteInputs)`
-
-### Parameters
-- `modbus`: a `ModbusRTUSlave` object.
-- `discreteInputs`: an array of discrete input values. Allowed data types: array of `bool`.
-- `numDiscreteInputs`: the number of discrete inputs. This value must not be larger than the size of the array. Allowed data types: `uint16_t`.
-
-  </blockquote>
-</details>
-
-
-
-<details><summary id="configureholdingregisters"><strong>configureHoldingRegisters()</strong></summary>
-  <blockquote>
-
-### Description
-Tells the library where holding register data is stored and the number of holding registers.
-If this function is not run, the library will assume there are no holding registers.
-
-### Syntax
-`modbus.configureHoldingRegisters(holdingRegisters, numHoldingRegisters)`
-
-### Parameters
-- `modbus`: a `ModbusRTUSlave` object.
-- `holdingRegisters`: an array of holding register values. Allowed data types: array of `uint16_t`.
-- `numHoldingRegisters`: the number of holding registers. This value must not be larger than the size of the array. Allowed data types: `uint16_t`.
-
-  </blockquote>
-</details>
-
-
-
-<details><summary id="configureinputregisters"><strong>configureInputRegisters()</strong></summary>
-  <blockquote>
-
-### Description
-Tells the library where to read input register data and the number of input registers.
-If this function is not run, the library will assume there are no input registers.
-
-### Syntax
-`modbus.configureInputRegisters(inputRegisters, numInputRegisters)`
-
-### Parameters
-- `modbus`: a `ModbusRTUSlave` object.
-- `inputRegisters`: an array of input register values. Allowed data types: array of `uint16_t`.
-- `numInputRegisters`: the number of input registers. This value must not be larger than the size of the array. Allowed data types: `uint16_t`.
-
-  </blockquote>
-</details>
-
-
-
-<details><summary id="setresponsedelay"><strong>setResponseDelay()</strong></summary>
-  <blockquote>
-
-### Description
-Sets an optional delay in milliseconds between when a request from a master device has been processed and when the slave device sends its response.
-By default this value is `0`.
-This may be useful when tight control over the DE pin of an RS-485 transceiver on a master device is not possible.
-Adding a delay will give the master more time to set the DE pin `LOW` and avoid issues with multiple active drivers on the RS-485 bus.
-
-### Syntax
-`modbus.setResponseDelay(responseDelay)`
-
-### Parameters
-- `modbus`: a `ModbusRTUSlave` object.
-- `responseDelay`: number of milliseconds to wait before responding to requests. Allowed data types: `unsigned long`.
-
-*This function should only be used as a last resort.*
-
-  </blockquote>
-</details>
-
-
-
-<details><summary id="begin"><strong>begin()</strong></summary>
-  <blockquote>
-
-### Description
-Sets the slave/server id and the data rate in bits per second (baud) for serial transmission.
-Optionally it also sets the data configuration. Note, there must be 8 data bits for Modbus RTU communication. The default configuration is 8 data bits, no parity, and one stop bit.
-
-### Syntax
-- `modbus.begin(slaveId, baud)`
-- `modbus.begin(slaveId, baud, config)`
-
-### Parameters
-- `modbus`: a `ModbusRTUSlave` object.
-- `slaveId`: the number used to itentify this device on the Modbus network. Allowed data types: `uint8_t` or `byte`.
-- `baud`: the baud rate to use for Modbus communication. Common values are: `1200`, `2400`, `4800`, `9600`, `16200`, `38400`, `57600`, and `115200`. Allowed data types: `unsigned long`.
-- `config`: the serial port configuration to use. Valid values are:  
-`SERIAL_8N1`: no parity (default)  
-`SERIAL_8N2`  
-`SERIAL_8E1`: even parity  
-`SERIAL_8E2`  
-`SERIAL_8O1`: odd parity  
-`SERIAL_8O2`
-
-  </blockquote>
-</details>
-
-
-
-<details><summary id="poll"><strong>poll()</strong></summary>
-  <blockquote>
-
-### Description
-Checks if any Modbus requests are available.
-If a valid write request has been received, it will update the appropriate data array, and send an acknowledgment response.
-If a valid read request has been received, it will send a response with the requested data.
-If an invalid request has been received, it will either respond with an exception response or not at all, as per the Modbus specification.
-This function should be called frequently.
-
-### Syntax
-`modbus.poll()`
-
-### Parameters
-- `modbus`: a `ModbusRTUSlave` object.
-
-### Returns
-- `true` if a valid Modbus request was received and processed.
-- `false` if no valid Modbus request was received.
-
-*It is not essential that this value be read.*
-
-### Example
-``` C++
-# include <ModbusRTUSlave.h>
-
-const uint8_t coilPins[2] = {4, 5};
-const uint8_t discreteInputPins[2] = {2, 3};
-
-ModbusRTUSlave modbus(Serial);
-
-bool coils[2];
-bool discreteInputs[2];
-
-void setup() {
-  pinMode(coilPins[0], OUTPUT);
-  pinMode(coilPins[1], OUTPUT);
-  pinMode(discreteInputPins[0], INPUT);
-  pinMode(discreteInputPins[1], INPUT);
-
-  modbus.configureCoils(coils, 2);
-  modbus.configureDiscreteInputs(discreteInputs, 2);
-  Serial.begin(38400);
-  modbus.begin(1, 38400);
-}
-
-void loop() {
-  discreteInputs[0] = digitalRead(discreteInputPins[0]);
-  discreteInputs[1] = digitalRead(discreteInputPins[1]);
-
-  modbus.poll();
-
-  digitalWrite(coilPins[0], coils[0]);
-  digitalWrite(coilPins[1], coils[1]);
-}
-
+```bash
+./scripts/modbus_scan.py --port /dev/cu.usbmodem1101
 ```
 
-  </blockquote>
-</details>
+Opening an Arduino UNO's USB serial port resets the board, so both scripts wait 2 seconds for the sketch to start. Change this with `--reset-delay`. Set `--baud` to match the sketch; the default is 9600. For `modbus_scan.py`, set `--first` and `--last` to choose which unit IDs to scan; the default is 1 to 16. Run either script with `--help` to see the other options.
+
+
+## Installation
+
+Install the library from the Arduino IDE's Library Manager by searching for **ModbusRTUSlaveWithDevId**. It depends on [ModbusADU](https://github.com/CMB27/ModbusADU), [ModbusRTUComm](https://github.com/CMB27/ModbusRTUComm) and [ModbusSlaveLogic](https://github.com/CMB27/ModbusSlaveLogic), also by C. M. Bulliner. The Library Manager offers to install them too.
+
+
+## Why a separate library?
+
+ModbusRTUSlave doesn't support function code 43, and there is no way to add a function code to it from outside. This library is built from the same three libraries as ModbusRTUSlave. It copies ModbusRTUSlave's short `begin()` and `poll()` methods and adds function code 43 to `poll()`.
+
+
+## Compatibility
+
+This library has been tested on an Arduino Uno R3. It uses the same serial code as ModbusRTUSlave (from ModbusRTUComm), so it should work on the boards in [ModbusRTUSlave's compatibility list](https://github.com/CMB27/ModbusRTUSlave#compatibility).
+
+
+## License
+
+MIT. ModbusRTUSlave is copyright C. M. Bulliner, and the additions are copyright Nicholas Humfrey. See [LICENSE](LICENSE).
