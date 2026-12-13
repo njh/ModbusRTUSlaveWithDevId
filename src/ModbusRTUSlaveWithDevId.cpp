@@ -6,10 +6,10 @@ ModbusRTUSlaveWithDevId::ModbusRTUSlaveWithDevId(Stream &serial, int dePin, int 
 
 void ModbusRTUSlaveWithDevId::configureDeviceIdentification(const __FlashStringHelper *vendorName,
                                                             const __FlashStringHelper *productCode,
-                                                            const __FlashStringHelper *majorMinorRevision) {
+                                                            const __FlashStringHelper *version) {
   _objects[VENDOR_NAME] = vendorName;
   _objects[PRODUCT_CODE] = productCode;
-  _objects[MAJOR_MINOR_REVISION] = majorMinorRevision;
+  _objects[MAJOR_MINOR_REVISION] = version;
 }
 
 void ModbusRTUSlaveWithDevId::begin(uint8_t unitId, unsigned long baud, uint32_t config) {

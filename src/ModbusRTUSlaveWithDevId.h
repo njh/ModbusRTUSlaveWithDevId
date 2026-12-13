@@ -62,13 +62,13 @@ class ModbusRTUSlaveWithDevId : public ModbusSlaveLogic {
     // answered with exception 01.
     void configureDeviceIdentification(const __FlashStringHelper *vendorName,
                                        const __FlashStringHelper *productCode,
-                                       const __FlashStringHelper *majorMinorRevision);
+                                       const __FlashStringHelper *version);
 
     // Optional Regular objects.
     void setVendorUrl(const __FlashStringHelper *s) { _objects[VENDOR_URL] = s; }
     void setProductName(const __FlashStringHelper *s) { _objects[PRODUCT_NAME] = s; }
     void setModelName(const __FlashStringHelper *s) { _objects[MODEL_NAME] = s; }
-    void setUserApplicationName(const __FlashStringHelper *s) { _objects[USER_APPLICATION_NAME] = s; }
+    void setApplicationName(const __FlashStringHelper *s) { _objects[USER_APPLICATION_NAME] = s; }
 
     void setResponseDelay(unsigned long responseDelay) { _responseDelay = responseDelay; }
     void begin(uint8_t unitId, unsigned long baud, uint32_t config = SERIAL_8N1);

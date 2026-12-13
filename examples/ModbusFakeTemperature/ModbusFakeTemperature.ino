@@ -36,7 +36,7 @@ void setup() {
   // Device identification strings, kept in flash. No more than 244 characters each.
   modbus.configureDeviceIdentification(F("aelius labs"),    // VendorName
                                        F("MBRTU-S-WDI-FT"), // ProductCode
-                                       F("0.1.0"));         // MajorMinorRevision
+                                       F("0.1.0"));         // Version
   modbus.setVendorUrl(F("https://www.aelius.com/"));
   modbus.setProductName(F("Fake Temperature Sketch"));
   modbus.setModelName(F("Arduino"));
