@@ -1,5 +1,8 @@
 # ModbusRTUSlaveWithDevId
 
+[![Compile Examples](https://github.com/njh/ModbusRTUSlaveWithDevId/actions/workflows/compile-examples.yml/badge.svg)](https://github.com/njh/ModbusRTUSlaveWithDevId/actions/workflows/compile-examples.yml)
+[![Arduino Lint](https://github.com/njh/ModbusRTUSlaveWithDevId/actions/workflows/arduino-lint.yml/badge.svg)](https://github.com/njh/ModbusRTUSlaveWithDevId/actions/workflows/arduino-lint.yml)
+
 An Arduino library for a Modbus RTU slave (server) that adds support for **Read Device Identification** (function code 43 / MEI type 14).
 
 It is based on [ModbusRTUSlave](https://github.com/CMB27/ModbusRTUSlave) by C. M. Bulliner. It works the same way and supports the same function codes: 1, 2, 3, 4, 5, 6, 15 and 16. The constructor and the `configure…()`, `setResponseDelay()`, `begin()` and `poll()` methods are the same too. This library adds function code 43 and the methods that set the identification text.
