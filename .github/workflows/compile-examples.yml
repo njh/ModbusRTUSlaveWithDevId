@@ -1,0 +1,53 @@
+name: Compile Examples
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    name: ${{ matrix.board.name }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        board:
+          - name: Arduino Uno
+            fqbn: arduino:avr:uno
+            platform: arduino:avr
+          - name: Arduino Leonardo
+            fqbn: arduino:avr:leonardo
+            platform: arduino:avr
+          - name: Arduino Mega 2560
+            fqbn: arduino:avr:mega
+            platform: arduino:avr
+          - name: Arduino Nano Every
+            fqbn: arduino:megaavr:nona4809
+            platform: arduino:megaavr
+          - name: Arduino Nano ESP32
+            fqbn: arduino:esp32:nano_nora
+            platform: arduino:esp32
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: ${{ matrix.board.fqbn }}
+          platforms: |
+            - name: ${{ matrix.board.platform }}
+          # This library from the checkout, and its dependencies from Library Manager
+          libraries: |
+            - source-path: ./
+            - name: ModbusADU
+            - name: ModbusRTUComm
+            - name: ModbusSlaveLogic
+          sketch-paths: |
+            - examples
+          cli-compile-flags: |
+            - --warnings=all

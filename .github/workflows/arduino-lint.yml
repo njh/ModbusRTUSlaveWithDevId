@@ -1,0 +1,23 @@
+name: Arduino Lint
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: arduino/arduino-lint-action@v3
+        with:
+          project-type: library
+          # Change to "update" once the library has been accepted into the
+          # Library Manager index, otherwise the duplicate name check will fail.
+          library-manager: submit
