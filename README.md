@@ -1,6 +1,6 @@
-# ModbusRTUSlave
+# ModbusRTUSlaveWithDevId
 
-Modbus is an industrial communication protocol. The RTU variant communicates over serial lines such as UART, RS-232, or RS-485. The full details of the Modbus protocol can be found at [modbus.org](https://modbus.org). A good summary can also be found on [Wikipedia](https://en.wikipedia.org/wiki/Modbus).
+An Arduino library for a Modbus RTU slave (server) that adds support for **Read Device Identification** (function code 43 / MEI type 14).
 
 This is an Arduino library that implements the slave/server logic of the Modbus RTU protocol. It enables an Arduino, or arduino compatible, board to respond to Modbus RTU requests from a Modbus master/client.  
 This library is able to service the following function codes:  
