@@ -45,17 +45,6 @@
 
 class ModbusRTUSlaveWithDevId : public ModbusSlaveLogic {
   public:
-    // Object IDs
-    enum : uint8_t {
-      VENDOR_NAME           = 0x00,   // Basic
-      PRODUCT_CODE          = 0x01,   // Basic
-      MAJOR_MINOR_REVISION  = 0x02,   // Basic
-      VENDOR_URL            = 0x03,   // Regular
-      PRODUCT_NAME          = 0x04,   // Regular
-      MODEL_NAME            = 0x05,   // Regular
-      USER_APPLICATION_NAME = 0x06,   // Regular
-    };
-
     ModbusRTUSlaveWithDevId(Stream &serial, int dePin = -1, int rePin = -1);
 
     // The three mandatory Basic objects. Until this is called, FC 0x2B is
@@ -77,6 +66,17 @@ class ModbusRTUSlaveWithDevId : public ModbusSlaveLogic {
     bool poll();
 
   private:
+    // Object IDs
+    enum : uint8_t {
+      VENDOR_NAME           = 0x00,   // Basic
+      PRODUCT_CODE          = 0x01,   // Basic
+      MAJOR_MINOR_REVISION  = 0x02,   // Basic
+      VENDOR_URL            = 0x03,   // Regular
+      PRODUCT_NAME          = 0x04,   // Regular
+      MODEL_NAME            = 0x05,   // Regular
+      USER_APPLICATION_NAME = 0x06,   // Regular
+    };
+
     static const uint16_t MAX_DATA_LEN = 252;     // 253-byte PDU minus function code
     static const uint16_t MAX_OBJECT_LEN = 244;   // MAX_DATA_LEN minus 6-byte header, object ID and length
     static const uint8_t NUM_OBJECTS = USER_APPLICATION_NAME + 1;
